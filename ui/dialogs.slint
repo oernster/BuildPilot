@@ -13,8 +13,10 @@ export component Modal inherits Rectangle {
     // A dialog of text to read: a fixed height, so its reading pane scrolls while the heading and
     // the buttons stay where they are (UI-011).
     in property <bool> tall;
-    // The tall panel's height, kept clear of the window's edges.
-    property <length> tall-height: min(root.height - 60px, 640px);
+    // The most height a panel may take, kept clear of the window's edges.
+    property <length> room: root.height - 60px;
+    // The tall panel's height.
+    property <length> tall-height: min(root.room, 640px);
     // Escape was pressed: the dialog closes as its Cancel or Close would.
     callback dismissed();
     background: Theme.scrim;
@@ -41,7 +43,7 @@ export component Modal inherits Rectangle {
             border-color: Theme.border;
             content := VerticalLayout {
                 padding: 20px;
-                spacing: 12px;
+                spacing: Theme.form-spacing;
                 Text {
                     text: root.heading;
                     font-size: Theme.title-size;
@@ -79,25 +81,49 @@ export global OperationForm {
     callback cancel();
 }
 
+// One row of a form: its label in a column of its own at the left, then the row's controls. A
+// label beside its field rather than above it keeps the Add and Edit dialog inside the window.
+component FormRow inherits HorizontalLayout {
+    in property <string> text;
+    // The label sits at the row's top for a row taller than one line, else level with it.
+    in property <bool> top-aligned;
+    spacing: Theme.gap;
+    FieldLabel {
+        text: root.text;
+        width: Theme.form-label-width;
+        vertical-alignment: root.top-aligned ? top : center;
+        wrap: word-wrap;
+    }
+    @children
+}
+
 // Add and Edit (SRS 3.2, 3.4).
 export component OperationDialog inherits Modal {
     heading: OperationForm.heading;
+    panel-width: Theme.form-panel-width;
 
     dismissed => { OperationForm.cancel(); }
     init => { name-edit.focus(); }
 
-    FieldLabel { text: name-field.label; }
-    name-field := Field {
-        focused: name-edit.has-focus;
-        label: "Name";
-        name-edit := LineEdit { text <=> OperationForm.name; accessible-label: name-field.label; }
+    FormRow {
+        text: name-field.label;
+        name-field := Field {
+            focused: name-edit.has-focus;
+            label: "Name";
+            name-edit := LineEdit { text <=> OperationForm.name; accessible-label: name-field.label; }
+        }
     }
-    FieldLabel { text: "Steps, run in order"; }
-    if StepEditor.warning != "": StepWarning { }
-    StepsField { }
-    FieldLabel { text: script-field.label; }
-    HorizontalLayout {
-        spacing: Theme.gap;
+    FormRow {
+        text: "Steps, run in order";
+        top-aligned: true;
+        VerticalLayout {
+            spacing: Theme.gap;
+            if StepEditor.warning != "": StepWarning { }
+            StepsField { }
+        }
+    }
+    FormRow {
+        text: script-field.label;
         script-field := Field {
             focused: script-edit.has-focus;
             label: "Script of step " + (StepEditor.selected + 1);
@@ -110,9 +136,8 @@ export component OperationDialog inherits Modal {
             clicked => { OperationForm.browse-script(); }
         }
     }
-    FieldLabel { text: folder-field.label; }
-    HorizontalLayout {
-        spacing: Theme.gap;
+    FormRow {
+        text: folder-field.label;
         folder-field := Field {
             focused: folder-edit.has-focus;
             label: "Working directory";
@@ -128,22 +153,26 @@ export component OperationDialog inherits Modal {
             clicked => { OperationForm.browse-folder(); }
         }
     }
-    if StepEditor.choose-environment: FieldLabel { text: "Environment"; }
-    EnvironmentField { }
-    FieldLabel { text: arguments-field.label; }
-    arguments-field := Field {
-        focused: arguments-edit.has-focus;
-        label: "Arguments of step " + (StepEditor.selected + 1) + ", one per line";
-        arguments-edit := TextEdit {
-            text <=> OperationForm.arguments;
-            height: 76px;
-            accessible-label: arguments-field.label;
+    if StepEditor.choose-environment || StepEditor.environment-note != "": FormRow {
+        text: "Environment";
+        EnvironmentField { }
+    }
+    FormRow {
+        text: arguments-field.label;
+        top-aligned: true;
+        arguments-field := Field {
+            focused: arguments-edit.has-focus;
+            label: "Arguments of step " + (StepEditor.selected + 1) + ", one per line";
+            arguments-edit := TextEdit {
+                text <=> OperationForm.arguments;
+                height: 76px;
+                accessible-label: arguments-field.label;
+            }
         }
     }
     // PKG-001: what Launch installer starts; found in dist-installer or dist when blank.
-    FieldLabel { text: installer-field.label; }
-    HorizontalLayout {
-        spacing: Theme.gap;
+    FormRow {
+        text: installer-field.label;
         installer-field := Field {
             focused: installer-edit.has-focus;
             label: "Installer";
@@ -161,9 +190,8 @@ export component OperationDialog inherits Modal {
         }
     }
     // LOG-001, LOG-002: where each run's output is written; beside the steps when blank.
-    FieldLabel { text: log-field.label; }
-    HorizontalLayout {
-        spacing: Theme.gap;
+    FormRow {
+        text: log-field.label;
         log-field := Field {
             focused: log-edit.has-focus;
             label: "Log file";
@@ -180,9 +208,8 @@ export component OperationDialog inherits Modal {
             clicked => { OperationForm.browse-log-file(); }
         }
     }
-    FieldLabel { text: "Icon"; }
-    HorizontalLayout {
-        spacing: Theme.gap;
+    FormRow {
+        text: "Icon";
         Image {
             source: OperationForm.icon-is-placeholder
                 ? @image-url("../assets/ui/application-icon.png") : OperationForm.icon;

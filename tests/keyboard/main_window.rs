@@ -118,9 +118,6 @@ fn up_and_down_walk_the_rows_and_wrap() {
     );
 }
 
-/// The window's preferred size, from ui/main.slint.
-const WINDOW_WIDTH: f32 = 1100.0;
-const WINDOW_HEIGHT: f32 = 760.0;
 /// Output lines enough to overflow any tray.
 const OVERFLOWING_LINES: usize = 200;
 
@@ -128,9 +125,9 @@ const OVERFLOWING_LINES: usize = 200;
 #[test]
 fn the_output_is_a_stop_only_while_it_overflows() {
     let window = window();
-    window
-        .window()
-        .set_size(slint::LogicalSize::new(WINDOW_WIDTH, WINDOW_HEIGHT));
+    // The size the window opens at, as ui/main.slint states it.
+    let size = slint::LogicalSize::new(window.get_default_width(), window.get_default_height());
+    window.window().set_size(size);
     window.set_tray_expanded(true);
     let line = |text: &str| buildpilot::ui::OutputLineData {
         text: text.into(),

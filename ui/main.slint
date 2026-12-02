@@ -33,8 +33,11 @@ export component MainWindow inherits Window {
     icon: @image-url("../assets/ui/application-icon.png");
     min-width: 760px;
     min-height: 480px;
-    preferred-width: 1100px;
-    preferred-height: 760px;
+    // The size the window opens at, read by the tests that lay it out as an operator first sees it.
+    out property <length> default-width: 1100px;
+    out property <length> default-height: 760px;
+    preferred-width: root.default-width;
+    preferred-height: root.default-height;
     background: Theme.background;
 
     in property <[RowData]> rows;

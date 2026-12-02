@@ -10,6 +10,7 @@ use slint::platform::WindowEvent;
 use slint::{ComponentHandle, LogicalPosition, LogicalSize, ModelRc, VecModel};
 
 mod geometry {
+    mod dialog;
     mod rows;
 }
 
