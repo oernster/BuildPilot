@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>What's new in BuildPilot: release history</title>
-    <meta name="description" content="BuildPilot's release history: buttons named for what they do, an update check described exactly, output that wraps and lines up, a typical build time on every row, Launch installer and the first release's flight deck for your build scripts.">
+    <meta name="description" content="BuildPilot's release history: every build saved to a log file, buttons named for what they do, an update check described exactly, output that wraps and lines up, a typical build time on every row, Launch installer and the first release's flight deck for your build scripts.">
     <meta name="theme-color" content="#1c1d20">
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
     <meta property="og:type" content="website">
     <meta property="og:title" content="What's new in BuildPilot: release history">
-    <meta property="og:description" content="BuildPilot's release history: buttons named for what they do, an update check described exactly, output that wraps and lines up, a typical build time on every row, Launch installer and the first release's flight deck for your build scripts.">
+    <meta property="og:description" content="BuildPilot's release history: every build saved to a log file, buttons named for what they do, an update check described exactly, output that wraps and lines up, a typical build time on every row, Launch installer and the first release's flight deck for your build scripts.">
     <meta property="og:image" content="https://ernster.dev/BuildPilot/icon.png">
     <meta property="og:url" content="https://ernster.dev/BuildPilot/whats-new.html">
     <link rel="canonical" href="https://ernster.dev/BuildPilot/whats-new.html">
@@ -23,7 +23,7 @@
     <meta property="og:locale" content="en_GB">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="What's new in BuildPilot: release history">
-    <meta name="twitter:description" content="BuildPilot's release history: buttons named for what they do, an update check described exactly, output that wraps and lines up, a typical build time on every row, Launch installer and the first release's flight deck for your build scripts.">
+    <meta name="twitter:description" content="BuildPilot's release history: every build saved to a log file, buttons named for what they do, an update check described exactly, output that wraps and lines up, a typical build time on every row, Launch installer and the first release's flight deck for your build scripts.">
     <meta name="twitter:image" content="https://ernster.dev/BuildPilot/icon.png">
     <meta name="twitter:image:alt" content="BuildPilot app icon">
     <link rel="stylesheet" href="styles.css?v=eb15808393">
@@ -32,7 +32,7 @@
         "@context": "https://schema.org",
         "@type": "WebPage",
         "name": "What's new in BuildPilot: release history",
-        "description": "BuildPilot's release history: buttons named for what they do, an update check described exactly, output that wraps and lines up, a typical build time on every row, Launch installer and the first release's flight deck for your build scripts.",
+        "description": "BuildPilot's release history: every build saved to a log file, buttons named for what they do, an update check described exactly, output that wraps and lines up, a typical build time on every row, Launch installer and the first release's flight deck for your build scripts.",
         "url": "https://ernster.dev/BuildPilot/whats-new.html",
         "isPartOf": {"@type": "WebSite", "name": "BuildPilot", "url": "https://ernster.dev/BuildPilot/"},
         "about": {"@type": "SoftwareApplication", "name": "BuildPilot"},
@@ -61,7 +61,8 @@
         <p class="kicker">Changelog</p>
         <h2>What's new</h2>
         <div class="prose">
-            <p>Recent releases have made the window say what it means: long output lines wrap, tabs
+            <p>The latest release saves every build's output to a log file you can open or send
+                on. The ones before made the window say what it means: long output lines wrap, tabs
                 line up, the update check is described exactly and each button is named for what it
                 does. Before that came a typical build time on every row and a Launch installer
                 button that finds the setup program a build produced. The first release brought the
@@ -72,7 +73,18 @@
         <div class="releases">
 
             <div class="card release">
-                <span class="ver-tag pill">v<!--VERSION-->1.3.1<!--/VERSION--></span>
+                <span class="ver-tag pill">v<!--VERSION-->1.4.0<!--/VERSION--></span>
+                <h3>Every build saved to a log file</h3>
+                <ul>
+                    <li>Each run's whole output is written to a log file as it arrives, ending with the exit code and how long it took, that it was stopped or why it could not start; the next run replaces it</li>
+                    <li>The Edit dialog's new Log file field, with Browse, sets where it goes; left blank, it is the operation's name plus .log in its working directory</li>
+                    <li>With a row selected, Open log and Export log in the output tray open the file or save a copy wherever you choose</li>
+                    <li>Unlike the tray, the log is not cut short on a very long build. A log that cannot be written never stops the build: a notice says why</li>
+                </ul>
+            </div>
+
+            <div class="card release">
+                <span class="ver-tag pill">v1.3.1</span>
                 <h3>Buttons named for what they do</h3>
                 <ul>
                     <li>Hovering a row's play button now reads "Build" followed by the row's name, since it runs that row's build steps; the Guide's entry is renamed to match</li>
@@ -85,9 +97,7 @@
                 <h3>The update check, described exactly</h3>
                 <ul>
                     <li>The Guide, the README, the website and the requirements now say that the daily update check names BuildPilot and its version, because GitHub asks every caller to identify itself</li>
-                    <li>It still carries nothing about you or your scripts; it remains the only network request BuildPilot makes</li>
-                    <li>DECISIONS-TRADEOFFS.md sets out the deliberate choices BuildPilot rests on, with what each one gains and costs</li>
-                </ul>
+                    <li>It still carries nothing about you or your scripts; it remains the only network request BuildPilot makes</li>                </ul>
             </div>
 
             <div class="card release">

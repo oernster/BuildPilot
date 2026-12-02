@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>BuildPilot features: what it does</title>
-    <meta name="description" content="What BuildPilot does: it remembers your builds, finds them, runs several at once, shows output live, stops the whole tree and launches the installer it built. For Windows.">
+    <meta name="description" content="What BuildPilot does: it remembers your builds, finds them, runs several at once, shows output live, saves every run to a log file, stops the whole tree and launches the installer it built. For Windows.">
     <meta name="theme-color" content="#1c1d20">
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
     <meta property="og:type" content="website">
     <meta property="og:title" content="BuildPilot features: what it does">
-    <meta property="og:description" content="What BuildPilot does: it remembers your builds, finds them, runs several at once, shows output live, stops the whole tree and launches the installer it built. For Windows.">
+    <meta property="og:description" content="What BuildPilot does: it remembers your builds, finds them, runs several at once, shows output live, saves every run to a log file, stops the whole tree and launches the installer it built. For Windows.">
     <meta property="og:image" content="https://ernster.dev/BuildPilot/icon.png">
     <meta property="og:url" content="https://ernster.dev/BuildPilot/features.html">
     <link rel="canonical" href="https://ernster.dev/BuildPilot/features.html">
@@ -23,7 +23,7 @@
     <meta property="og:locale" content="en_GB">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="BuildPilot features: what it does">
-    <meta name="twitter:description" content="What BuildPilot does: it remembers your builds, finds them, runs several at once, shows output live, stops the whole tree and launches the installer it built. For Windows.">
+    <meta name="twitter:description" content="What BuildPilot does: it remembers your builds, finds them, runs several at once, shows output live, saves every run to a log file, stops the whole tree and launches the installer it built. For Windows.">
     <meta name="twitter:image" content="https://ernster.dev/BuildPilot/icon.png">
     <meta name="twitter:image:alt" content="BuildPilot app icon">
     <link rel="stylesheet" href="styles.css?v=eb15808393">
@@ -90,6 +90,11 @@
                     you scroll up. A line wider than the tray wraps rather than being cut
                     off. Lines are plain whatever stream they came on; the run's outcome
                     closes it in green, red or grey.</li>
+                <li><strong>Saves every run to a log file.</strong> The whole output, with how
+                    the run ended, goes to the operation's log file as it arrives: the one
+                    chosen in Edit, else its name plus <code>.log</code> in its working
+                    directory. The next run replaces it. Open log and Export log in the tray
+                    open it or save a copy.</li>
                 <li><strong>Stops the whole tree.</strong> Stop ends the script and every
                     process it started, through a Windows job object.</li>
                 <li><strong>Launches the installer it built.</strong> Beside Stop, Launch

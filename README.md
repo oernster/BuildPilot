@@ -54,6 +54,12 @@ Every script stays runnable without it.
   arrives, following the last line until you scroll up. A line wider than the tray wraps rather
   than being cut off. It keeps the latest 100,000 lines of a run. Lines are drawn plainly
   whichever stream they came on; the run's outcome closes the output in green, red or muted grey.
+- **Saves every run to a log file.** Each run's whole output is written to the operation's log
+  file, ending with the exit code and how long it took (or why it could not start); the next run
+  replaces it. The file is the one chosen in Edit, else the operation's name followed by `.log`
+  in its working directory. It is written as the run goes and is not capped like the tray. Open
+  log and Export log in the tray open it or save a copy. A log that cannot be written never stops
+  a build; a notice says so.
 - **Stops the whole tree.** Stop ends the script and everything it started, through a Windows job
   object. A tree still alive five seconds after Stop is reported by process id.
 - **Launches the installer a build made.** Launch installer, beside Stop, starts the project's
@@ -96,9 +102,10 @@ Every script stays runnable without it.
 | Recent successful run times | `%APPDATA%\BuildPilot\run-times.json` |
 | Chosen icons | `%APPDATA%\BuildPilot\icons\` |
 | Log | `%APPDATA%\BuildPilot\buildpilot.log`, with one previous file kept as `buildpilot.previous.log` |
+| Each operation's run log | The file chosen in Edit, else `<operation name>.log` in its working directory |
 | The program | `%LOCALAPPDATA%\Programs\BuildPilot` |
 
-Settings shows the folder and opens it. Neither file is encrypted.
+Settings shows the folder and opens it. None of these files is encrypted.
 
 ## Built with
 

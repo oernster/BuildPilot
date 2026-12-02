@@ -106,16 +106,19 @@ Nothing is held back behind a donation.
 - **Gains:** no second network route inside the application.
 - **Costs:** BuildPilot never learns what happened next.
 
-### Plain files in the operator's own folder
+### Plain files the operator can read
 
 The settings, the run times, chosen icons and the log are ordinary files in
-the operator's data folder. None is encrypted. The log records launches,
-exits, stops, notices and refusals; it rotates with one previous file kept.
+the operator's data folder. The log records launches, exits, stops, notices
+and refusals; it rotates with one previous file kept. Each operation's run
+log is an ordinary file too, where the operator says or beside the project.
+None is encrypted.
 
 - **Rather than:** encrypted settings; no record at all.
 - **Gains:** inspectable files; a failure leaves a trail to read.
 - **Costs:** anyone with access to the account can read which scripts are
-  configured and what ran.
+  configured and what ran; anyone who can read a project's folder can read
+  its last build's output.
 
 ## Running a build
 
@@ -289,16 +292,32 @@ same glyph and words as the row.
 - **Gains:** the colour means what the exit code means.
 - **Costs:** a genuine warning on standard error is not singled out.
 
-### Output is capped
+### The tray's output is capped
 
-A run keeps a fixed number of its latest lines and splits a line too long to
-hold. Only the latest run of each operation is kept, until it runs again or
-BuildPilot closes.
+The tray keeps a fixed number of a run's latest lines and splits a line too
+long to hold. Only the latest run of each operation is kept, until it runs
+again or BuildPilot closes. The run's log file holds the whole of it.
 
-- **Rather than:** unbounded output; keeping earlier runs.
+- **Rather than:** unbounded output in memory; keeping earlier runs.
 - **Gains:** a runaway build cannot exhaust memory.
-- **Costs:** the start of a very long log is dropped (the tray says so);
-  earlier runs' output is gone.
+- **Costs:** the tray drops the start of a very long run (and says so); the
+  whole of it is only in the log file. Earlier runs' output is gone.
+
+### Every run is written to a log file, replaced by the next
+
+Each run's whole output, with a closing line saying how it ended, is written
+to its operation's log file as it arrives. The file is the one chosen in
+Edit, else the operation's name in its working directory. A new run replaces
+it. A log that cannot be written is reported once and the build goes on. The
+tray and the log are fed by one path, so they never hold different lines.
+
+- **Rather than:** output in memory only; appending every run to one file;
+  keeping the logs in BuildPilot's own folder; writing a file only when asked.
+- **Gains:** a build's output survives BuildPilot closing and the tray's cap,
+  next to the project it came from, ready to open or send on.
+- **Costs:** a log file appears in each project folder unless another place
+  is chosen, which version control sees unless told to ignore it; only the
+  latest run is kept.
 
 ### The tray keeps every line in reach
 

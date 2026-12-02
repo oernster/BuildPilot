@@ -1,6 +1,6 @@
 # BuildPilot: Software Requirements Specification
 
-Status: **Baseline 1.0, 2026-09-27, with Amendments 1 to 15.** Every question in Appendix B is
+Status: **Baseline 1.0, 2026-09-27, with Amendments 1 to 16.** Every question in Appendix B is
 closed. From here, changes arrive as numbered amendments with a reason, never as silent edits.
 
 Source: `BuildPilot-SPEC.md` (initial product specification), plus decisions taken on
@@ -31,8 +31,9 @@ code. Tests name requirement IDs from this document.
 ### 1.3 Scope
 
 In scope for v1: configuring, remembering, ordering, launching, monitoring and stopping build
-operations; showing live output per operation; opening and revealing scripts; launching a
-project's installer (Amendment 10); icons; light and dark themes; Help/About; a bespoke per-user
+operations; showing live output per operation; writing each run's output to a log file
+(Amendment 16); opening and revealing scripts; launching a project's installer (Amendment 10);
+icons; light and dark themes; Help/About; a bespoke per-user
 Windows installer.
 
 ### 1.4 Out of scope (v1)
@@ -59,7 +60,8 @@ BuildPilot v1 is none of the following; it gains no feature of any of them:
 
 | Term | Meaning |
 |---|---|
-| Operation | One configured build command: one or more steps, its working directory, its name, its icon and any installer the operator set (PKG-001). Persisted. |
+| Operation | One configured build command: one or more steps, its working directory, its name, its icon and any installer (PKG-001) or log file (LOG-001) the operator set. Persisted. |
+| Run log | The file one operation's latest run is written to (LOG-003). |
 | Step | One script or executable with its arguments. An operation runs its steps in order (Amendment 4). |
 | Environment | A Python virtual environment that already exists: a direct subfolder of the working directory holding `pyvenv.cfg` and `Scripts\python.exe` (ENV-001). |
 | Run | One execution of an operation, from launch to termination. Transient. |
@@ -87,10 +89,11 @@ BuildPilot v1 is none of the following; it gains no feature of any of them:
 
 A new, standalone, local-only desktop application. It depends on nothing networked: its one
 network request is the update check (UI-010), whose failure changes nothing. It interacts with
-the operating system in six ways only: launching processes, terminating process trees, opening
-a file with its associated application (a script; an installer, which Windows runs, PKG-005),
-revealing a file in Explorer, handing a web address to Windows to open in the operator's browser
-(UI-010 Download, UI-014) and reading and writing its own data folder.
+the operating system in seven ways only: launching processes, terminating process trees, opening
+a file with its associated application (a script; an installer, which Windows runs, PKG-005; a
+run log, LOG-005), revealing a file in Explorer, handing a web address to Windows to open in the
+operator's browser (UI-010 Download, UI-014), reading and writing its own data folder, plus
+writing each operation's run log and any copy of it the operator exports (LOG-003, LOG-005).
 
 ### 2.2 User classes
 
@@ -163,9 +166,10 @@ file intact. Verified by: `config_store` test `interrupted_write_keeps_previous_
 (UUID, assigned at creation, never reused), display name, its steps in order (each a script path,
 absolute, plus arguments), working directory (absolute), the chosen environment's folder name
 where ENV-002 asked for one, icon reference, the installer where the operator set one (PKG-001),
-position in the flight deck. Globally it shall hold the schema version, the theme preference, the
-window and tray layout (CFG-010), a skipped release (UI-010) and the operator's host table
-(HOST-001). Source: spec §12; amended by Amendments 4 and 10. An operation saved by an earlier
+the log file where the operator chose one (LOG-001), position in the flight deck. Globally it
+shall hold the schema version, the theme preference, the window and tray layout (CFG-010), a
+skipped release (UI-010) and the operator's host table (HOST-001). Source: spec §12; amended by
+Amendments 4, 10 and 16. An operation saved by an earlier
 schema migrates to one step (CFG-009).
 Verified by: `infrastructure::config_store` test `every_field_and_the_order_round_trip`.
 
@@ -273,8 +277,11 @@ matters. Verified by: Manual.
 **EDIT-001 (M) Edit fields.** When the operator activates Edit, BuildPilot shall open the
 operation dialog showing the name, the steps (each a script path with its arguments, STEP-008),
 the working directory, the environment where ENV-002 applies, the installer (PKG-001), the log
-file (LOG-001) and the icon, all editable. Edit never touches a script. Source: spec §6; amended
-by Amendments 4, 10 and 16.
+file (LOG-001) and the icon, all editable. Edit never touches a script. Each field's label sits
+beside it, so at the size the window opens at the whole dialog (heading, every field and its
+buttons) is inside the window for a two-step operation with the running note and an error
+showing. Source: spec §6; amended by Amendments 4, 10 and 16. Verified by: `geometry` tests
+`the_operation_dialog_fits_the_window` and `tab_reaches_every_field_in_a_short_window`.
 
 **EDIT-002 (M) Edit while running.** While an operation is running, the operation dialog shall
 state that changes to the script path, working directory, arguments and log file take effect on
@@ -683,7 +690,7 @@ release review.
 | NFR-SEC-001 | BuildPilot shall make no network connection except the update check of UI-010, a single HTTPS GET to api.github.com naming BuildPilot and its version as its user agent and nothing about the operator or their operations. It shall use the HTTP client built into Windows (WinHTTP), adding no HTTP or TLS crate. Amended by Amendment 3. | Inspection of dependencies; Manual with a network monitor. |
 | NFR-SEC-002 | BuildPilot shall never write to, rename or delete a script. | Inspection: the shell and process adapters expose no write operation on scripts. |
 | NFR-MAINT-001 | Domain and application code shall hold 100% line and region coverage (`cargo llvm-cov`), with the gate failing the build below either. | `test.ps1`. |
-| NFR-MAINT-002 | `cargo fmt --check` and `cargo clippy -- -D warnings` shall pass. | `test.ps1`. |
+| NFR-MAINT-002 | `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` shall pass. | `test.ps1`. |
 | NFR-MAINT-003 | No Rust source or test file and no Slint file shall exceed 400 lines or sit in the danger band of 381 to 400; build scripts are excluded. Amended by Amendment 14. | Structural test. |
 | NFR-MAINT-004 | README.md, ARCHITECTURE.md, TESTING.md and DEVELOPMENT.md shall exist and match the tree. | Handover gate. |
 | NFR-PORT-001 | OS integration (process launch, tree termination, file association, Explorer reveal, paths) shall sit behind interfaces in infrastructure, so another platform means new adapters only. | Structural test on imports. |
@@ -702,6 +709,10 @@ each operation's recent successful run durations in milliseconds, keyed by opera
 schema version of its own (LIFE-008). It is not the config file: DATA-002 does not cover it; losing
 it loses only the typical build times.
 
+Each operation's run log (LOG-001 to LOG-003) is UTF-8 text with Windows line ends, outside the
+data folder unless the operator puts it there. It holds only the latest run and is replaced by
+the next. It is not configuration: DATA-002 does not cover it and nothing reads it back.
+
 **DATA-001 (M) Single instance.** When BuildPilot is started while another instance is running for
 the same Windows user, the new process shall bring the running instance's window forward and exit.
 Source: OQ-10. Verified by: Manual.
@@ -719,8 +730,8 @@ owner's Development folder document running `python buildexe.py` and then
 `python buildinstaller.py`; none of their `buildinstaller.py` files runs `buildexe.py` itself.
 
 **STEP-001 (M) Ordered steps.** Each operation shall hold an ordered list of one or more steps,
-each a script path plus its arguments. The working directory, name, icon and installer stay per
-operation.
+each a script path plus its arguments. The working directory, name, icon, installer and log file
+stay per operation.
 Acceptance: an operation in `C:\src\app` holds `buildexe.py` then `buildinstaller.py`.
 Verified by: `domain::operation` tests.
 
@@ -1262,12 +1273,18 @@ its Guide entry are now named Build, so its tooltip reads "Build" followed by th
 "Run the selected step earlier" and "later" though they only move a step (STEP-008), became
 "Move the selected step up" and "down".
 
-**Amendment 16 (2026-12-02): run log files.** Adds §3.22 (LOG-001 to LOG-005). Changes EDIT-002:
-a newly chosen log file is a change that takes effect on the next run.
+**Amendment 16 (2026-12-02): run log files.** Adds §3.22 (LOG-001 to LOG-005). Changes §1.3,
+§1.5, §2.1, §3.16, CFG-003, EDIT-001, STEP-001 and EDIT-002: a newly chosen log file is a change
+that takes effect on the next run. Made in the same pass to match the code as it already stood,
+with no change of behaviour: NFR-MAINT-002 names clippy's `--all-targets`, as `test.ps1` runs it.
 
 Reason: the owner could not get at a build's output once it was over: the tray draws each line
 as text that cannot be selected or saved and its store lives only in memory until BuildPilot
 exits (OUT-003). Each operation now writes every run to a log file, by default named after it in
 its working directory and replaced on each run; the operator chose those two defaults. The tray
 offers Open log and Export log for the selected row. A rename alone does not count as a change to
-the next run, since it moves only a default the operator did not choose.
+the next run, since it moves only a default the operator did not choose. The Log file row made the
+Edit dialog taller than the window while the running note showed (seen by the owner; measured at
+859 px of dialog in a 480 px window). The dialog is drawn inside the window, so it cannot grow
+past it; each label now sits beside its field instead of above, which measures 625 px for the
+fullest case, so EDIT-001 also gains its layout.

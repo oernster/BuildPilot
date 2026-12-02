@@ -2,8 +2,9 @@
 
 BuildPilot is a Windows desktop application that remembers build scripts, starts them as child
 processes, shows their output and stops their process trees. It keeps everything on the local
-machine: one settings file, one run times file, one icons folder and one log, all in the
-operator's own data folder.
+machine: one settings file, one run times file, one icons folder and one log in the operator's
+own data folder, plus one log file per operation holding its latest run's output (LOG-001 to
+LOG-003).
 Its one network request asks GitHub whether a newer release is published (UI-010).
 The requirements it answers to are in [SRS.md](SRS.md); requirement IDs below point there.
 
@@ -87,9 +88,11 @@ violation and watching the test fail.
 4. The first event after a drain schedules one drain on the UI thread; events arriving before it
    runs ride along. Measured in spike R-2: 50,000 lines in about 0.75 s produced roughly 4,000
    drains, none longer than 3.6 ms.
-5. `App::handle_event` appends lines to the run's buffer and moves the state machine on the
-   exit; a success's duration joins the operation's run times, which are saved at once
-   (LIFE-008). Events for an earlier run of the same operation are ignored (OUT-002).
+5. `App::handle_event` appends lines to the run's buffer and its log file and moves the state
+   machine on the exit; a success's duration joins the operation's run times, which are saved at
+   once (LIFE-008). Events for an earlier run of the same operation are ignored (OUT-002). After
+   each drain the UI asks `App::flush_logs` to write the log files out, so each reads whole while
+   its run goes on (LOG-003).
 6. After the exit, the waiter gives the pipes two seconds to drain, since a background process
    the script left running can hold them open indefinitely.
 
@@ -106,6 +109,13 @@ pieces of 16,384 characters (OUT-004). The tray
 reads the buffer directly rather than a copy. Every line is drawn in the plain text colour
 whichever stream it came on; the run's outcome is one closing line in its own colour (OUT-007).
 A line wider than the tray wraps rather than being cut off (OUT-010).
+
+**Run logs.** Every line reaches the tray's buffer and the run's log file through the one
+method, `record_output`. A run starts its log at the operation's log file (replacing the last
+run's) and ends it with one line saying how the run ended (LOG-003). The file is the one chosen
+in Edit, else the name `domain/run_log.rs` derives from the operation's name, in its working
+directory (LOG-001, LOG-002). `FileRunLogs` buffers each log and writes it out when asked; a log
+it cannot make or write is reported once as a notice and the run goes on (LOG-004).
 
 ## Launching an installer
 
@@ -218,14 +228,16 @@ built into it by `build.ps1` (INST-001 to INST-006).
 | Each operation's recent successful run times (LIFE-008) | `%APPDATA%\BuildPilot\run-times.json` |
 | Chosen icons | `%APPDATA%\BuildPilot\icons\` |
 | Log | `%APPDATA%\BuildPilot\buildpilot.log` and `buildpilot.previous.log` |
+| Each operation's run log (LOG-001, LOG-002) | The file chosen in Edit, else `<operation name>.log` in its working directory |
 | The program and setup's copy of itself | `%LOCALAPPDATA%\Programs\BuildPilot` |
 | The Apps list entry | `HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Uninstall\BuildPilot` |
 | Setup's log and its temporary copy of itself | `%TEMP%\BuildPilot Setup\` |
 
 `BUILDPILOT_DATA_DIR` names a different data folder, for testing without touching the real one.
-BuildPilot itself never writes to a script, a working directory or anywhere outside its data
-folder; only setup writes the program folder, the shortcuts and the Apps list entry. What a
-script or a launched installer writes is that program's own doing.
+BuildPilot itself never writes to a script. Outside its data folder it writes only each
+operation's run log, where Edit says or in the working directory, plus a copy where Export log is
+told; only setup writes the program folder, the shortcuts and the Apps list entry. What a script
+or a launched installer writes is that program's own doing.
 
 ## Design decisions
 
@@ -243,6 +255,8 @@ script or a launched installer writes is that program's own doing.
 | Run times in a file of their own | The config file holds no run data (CFG-004); a damaged timings file can never put the operator's configuration at risk. Both files share one atomic write. | A field in `buildpilot.json`, which CFG-004 forbids. |
 | The typical time is the median of the last five successes | One cold-cache build does not move it; it follows a build that has grown quicker or slower. A failed or stopped run says nothing about how long a build takes. | The mean, which one outlier drags; the last run alone, which a stopped run would blank. |
 | The tray pins itself to the end while following | The list measures new rows only when it next lays out, so a scroll asked for as they arrive stopped short and hid the run's closing line (OUT-006). | Scrolling once from Rust after each drain. |
+| A run log per operation, replaced each run, beside the steps by default | The whole output of the latest run survives BuildPilot closing and the tray's cap, in a file next to the project it came from. It holds one run, like the tray (OUT-003). | Appending every run to one growing file, which has no limit; keeping logs in the data folder, far from the project. |
+| One way in for output | The tray and the log are fed by one method, so they cannot hold different lines. | Writing the log from the reader threads, which the tray never sees. |
 | Long output lines wrap, with the scroll bar's space always kept | Every part of a line is in reach. A fixed width means the wrapped height can never move the bar that would move the width (OUT-010). | Scrolling sideways, which hides the end of every long line until asked for. |
 
 See also [TESTING.md](TESTING.md) for how each layer is tested and [DEVELOPMENT.md](DEVELOPMENT.md)

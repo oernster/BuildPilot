@@ -134,7 +134,9 @@ $env:BUILDPILOT_DATA_DIR = "$env:TEMP\BuildPilot-dev"
 
 The log is `buildpilot.log` in whichever data folder is in use. A second run on the same data
 folder brings the first window forward and exits, so a copy on its own folder can run beside
-your everyday one.
+your everyday one. The data folder does not move the run logs: a build started from a
+development run still writes its log where the operation says, by default in its working
+directory.
 
 ## Testing
 
@@ -161,8 +163,9 @@ links with each file's content hash, which `tests/site.rs` checks too.
 
 ## The website
 
-`docs/` is the GitHub Pages site: four pages (`index.html` the home page with the captures,
-`features.html`, `why.html` and `download.html`), one shared `styles.css`, the icon, the donate
+`docs/` is the GitHub Pages site: five pages (`index.html` the home page with the captures,
+`features.html`, `why.html`, `whats-new.html` and `download.html`), one shared `styles.css`, the
+icon, the donate
 artwork and three captures in `screenshots/` (the window, the Edit dialog and Settings). It
 carries no dates. Its colours are the application's tokens from `ui/theme.slint`, light or dark as the
 reader's system is set.
