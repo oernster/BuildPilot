@@ -21,6 +21,7 @@ use buildpilot::infrastructure::locations::{
 use buildpilot::infrastructure::log_file::LogFile;
 use buildpilot::infrastructure::powershell::detect_powershell;
 use buildpilot::infrastructure::releases::{GitHubReleases, REPOSITORY};
+use buildpilot::infrastructure::run_logs::FileRunLogs;
 use buildpilot::infrastructure::run_times_store::JsonRunTimesStore;
 use buildpilot::infrastructure::shell::ExplorerShell;
 use buildpilot::infrastructure::system::{FsPaths, ProcessVariables, SystemClock, UuidIds};
@@ -91,6 +92,7 @@ fn run(data: PathBuf, log: LogFile) -> Result<(), slint::PlatformError> {
         ))),
         shell: Box::new(ExplorerShell),
         log: Box::new(log),
+        run_logs: Box::new(FileRunLogs::new()),
         variables: Box::new(ProcessVariables),
     };
     let app = App::start(ports, detect_powershell(env::var_os("PATH").as_deref()));

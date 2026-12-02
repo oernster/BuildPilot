@@ -272,13 +272,16 @@ matters. Verified by: Manual.
 
 **EDIT-001 (M) Edit fields.** When the operator activates Edit, BuildPilot shall open the
 operation dialog showing the name, the steps (each a script path with its arguments, STEP-008),
-the working directory, the environment where ENV-002 applies, the installer (PKG-001) and the
-icon, all editable. Edit never touches a script. Source: spec §6; amended by Amendments 4 and 10.
+the working directory, the environment where ENV-002 applies, the installer (PKG-001), the log
+file (LOG-001) and the icon, all editable. Edit never touches a script. Source: spec §6; amended
+by Amendments 4, 10 and 16.
 
 **EDIT-002 (M) Edit while running.** While an operation is running, the operation dialog shall
-state that changes to the script path, working directory and arguments take effect on the next
-run; the running process shall be unaffected. Name, icon and installer changes apply at once.
-Source: spec §6. Verified by: `application::deck` test `edit_during_run_does_not_touch_run`.
+state that changes to the script path, working directory, arguments and log file take effect on
+the next run; the running process and its log shall be unaffected. Name, icon and installer
+changes apply at once. Source: spec §6; amended by Amendment 16. Verified by:
+`application::deck` test `edit_during_run_does_not_touch_run`; `domain::run_log` test
+`a_new_log_file_differs_in_execution`.
 
 ### 3.5 Removal (REM)
 
@@ -977,6 +980,44 @@ rights where the installer needs them. BuildPilot does not wait on it, show its 
 it. A refusal names the reason in the notice area. Verified by: `application::installer` tests
 `the_default_installer_launches` and `refusals_name_the_cause`.
 
+### 3.22 Run log files (LOG)
+
+**LOG-001 (M) Chosen log file.** The Add and Edit dialog shall offer a Log file field with a
+Browse control that asks where to save it. A relative path shall be taken as inside the working
+directory; a blank field means none was chosen. A log file chosen while the operation runs takes
+effect on its next run; the operator is told so (EDIT-002). Source: owner, 2026-12-02.
+Verified by: `domain::run_log` tests `a_chosen_log_file_is_made_whole` and
+`a_new_log_file_differs_in_execution`; `infrastructure::config_store` test
+`every_field_and_the_order_round_trip`; `keyboard::dialogs` test
+`the_operation_dialog_walks_fields_and_buttons`.
+
+**LOG-002 (M) Default log file.** With no log file chosen, an operation shall write its log to
+its name followed by `.log` in its working directory. Each character Windows refuses in a file
+name shall become `_`, leading and trailing spaces and dots shall be dropped, a device name such
+as `CON` shall gain a trailing `_` and a name with nothing left shall become `build`. Source:
+owner, 2026-12-02. Verified by: `domain::run_log` tests.
+
+**LOG-003 (M) Every run is written.** When a run starts, BuildPilot shall replace the operation's
+log file with a new one (making its folder when missing). It shall write every line the tray
+receives for that run, as UTF-8 text with Windows line ends, followed by one closing line: the
+exit code with the elapsed time and whether it was stopped; else why it could not start. The file shall be written
+out after each batch of output, so it reads whole while the run goes on. Unlike the tray it is not
+capped (OUT-004). Source: owner, 2026-12-02. Verified by: `application::run_log` tests;
+`infrastructure::run_logs` tests.
+
+**LOG-004 (M) A log never stops a build.** When a log file cannot be made or written, the run
+shall continue and the notice area shall say so once, naming the file and the reason. Verified
+by: `application::run_log` tests `a_log_that_cannot_begin_is_a_notice`,
+`a_failed_write_is_told_once`, `a_failed_closing_line_is_told` and `flushing_reports_a_failure`.
+
+**LOG-005 (M) Open and export.** While a row is selected, the output tray shall offer Open log,
+which opens the selected operation's log file with its associated application. It shall also
+offer Export log, which asks where to save a copy and copies it there. Both shall write out the log first. Until the
+operation has run there is no file, so both are refused, naming where it will be. Verified by:
+`application::run_log` tests `open_and_export_wait_for_a_log` and `open_and_export_the_log`;
+`infrastructure::run_logs` test `export_copies_and_leaves_itself_alone`; `keyboard::main_window`
+test `the_selected_rows_controls_follow_the_list`.
+
 ---
 
 ## 4. Other requirements
@@ -1220,3 +1261,13 @@ its Guide entry are now named Build, so its tooltip reads "Build" followed by th
 (1.5) is still what it starts. In the same pass the operation dialog's Up and Down buttons, named
 "Run the selected step earlier" and "later" though they only move a step (STEP-008), became
 "Move the selected step up" and "down".
+
+**Amendment 16 (2026-12-02): run log files.** Adds §3.22 (LOG-001 to LOG-005). Changes EDIT-002:
+a newly chosen log file is a change that takes effect on the next run.
+
+Reason: the owner could not get at a build's output once it was over: the tray draws each line
+as text that cannot be selected or saved and its store lives only in memory until BuildPilot
+exits (OUT-003). Each operation now writes every run to a log file, by default named after it in
+its working directory and replaced on each run; the operator chose those two defaults. The tray
+offers Open log and Export log for the selected row. A rename alone does not count as a change to
+the next run, since it moves only a default the operator did not choose.

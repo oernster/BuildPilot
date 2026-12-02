@@ -16,6 +16,7 @@ mod domain {
     mod operation;
     mod output;
     mod preferences;
+    mod run_log;
     mod run_times;
     mod scan;
     mod selection;

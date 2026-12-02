@@ -93,6 +93,26 @@ pub trait Log {
     fn record(&self, line: &str);
 }
 
+/// Writes each run's output to its operation's log file as it arrives (LOG-003). A log that
+/// cannot be written never stops a build.
+pub trait RunLogs {
+    /// Starts run `key`'s log at `path`, replacing any earlier file there and making its folder
+    /// when missing. `Err` carries the operating system's message; the run then keeps no log.
+    fn begin(&mut self, key: &RunKey, path: &Path) -> Result<(), String>;
+    /// Adds `line` to run `key`'s log; nothing when the run has no open log. `Err` carries the
+    /// operating system's message once: the log is closed and later lines are not written.
+    fn append(&mut self, key: &RunKey, line: &str) -> Result<(), String>;
+    /// Writes out what is held for every open log, so the files read whole during a run.
+    /// Answers each run whose log failed, with the operating system's message; those logs are
+    /// closed.
+    fn flush(&mut self) -> Vec<(RunKey, String)>;
+    /// Writes out and closes run `key`'s log. `Err` carries the operating system's message.
+    fn finish(&mut self, key: &RunKey) -> Result<(), String>;
+    /// Copies the log at `from` to `to`, replacing any file there (LOG-005). Copying a file
+    /// onto itself leaves it as it is.
+    fn export(&self, from: &Path, to: &Path) -> Result<(), String>;
+}
+
 /// Hands out new operation identities (CFG-003).
 pub trait IdSource {
     /// A fresh identity, never handed out before.

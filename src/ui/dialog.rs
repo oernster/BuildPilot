@@ -6,9 +6,10 @@ use std::rc::Rc;
 use slint::{ComponentHandle, Image, SharedString};
 
 use crate::domain::operation::{IconRef, OperationId, OperationSpec};
+use crate::domain::run_log::{LOG_EXTENSION, default_log_name};
 use crate::domain::step::StepList;
 
-use super::{MainWindow, StepEditor, Ui};
+use super::{MainWindow, OperationForm, StepEditor, Ui};
 
 /// Image types an icon may be (ICON-004).
 const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "ico"];
@@ -31,43 +32,45 @@ pub(super) fn wire(ui: &Rc<Ui>, window: &MainWindow) {
             this.open_edit(id);
         }
     });
+    let form = window.global::<OperationForm>();
     let this = ui.clone();
-    window.on_browse_script(move || {
+    form.on_browse_script(move || {
         if let Some(script) = this.pick_script(None) {
-            this.with_window(|w| {
-                w.set_field_script(SharedString::from(script.display().to_string()))
-            });
+            this.with_form(|f| f.set_script(SharedString::from(script.display().to_string())));
         }
     });
     let this = ui.clone();
-    window.on_browse_folder(move || {
+    form.on_browse_folder(move || {
         if let Some(folder) = rfd::FileDialog::new()
             .set_title("Working directory")
             .pick_folder()
         {
-            this.with_window(|w| {
-                w.set_field_working_dir(SharedString::from(folder.display().to_string()))
-            });
+            this.with_form(|f| f.set_working_dir(SharedString::from(folder.display().to_string())));
             this.refresh_environment();
         }
     });
     let this = ui.clone();
-    window.on_browse_installer(move || {
-        let folder = this.with_window_value(|w| PathBuf::from(w.get_field_working_dir().trim()));
+    form.on_browse_installer(move || {
         let mut picker = rfd::FileDialog::new()
             .set_title("Choose the installer")
             .add_filter("Programs", INSTALLER_EXTENSIONS);
-        if let Some(folder) = folder.filter(|folder| folder.is_absolute()) {
+        if let Some(folder) = this.form_folder() {
             picker = picker.set_directory(folder);
         }
         if let Some(installer) = picker.pick_file() {
-            this.with_window(|w| {
-                w.set_field_installer(SharedString::from(installer.display().to_string()))
+            this.with_form(|f| {
+                f.set_installer(SharedString::from(installer.display().to_string()))
             });
         }
     });
     let this = ui.clone();
-    window.on_choose_icon(move || {
+    form.on_browse_log_file(move || {
+        if let Some(log) = this.pick_log_file() {
+            this.with_form(|f| f.set_log_file(SharedString::from(log.display().to_string())));
+        }
+    });
+    let this = ui.clone();
+    form.on_choose_icon(move || {
         let picked = rfd::FileDialog::new()
             .set_title("Choose an icon")
             .add_filter("Images", IMAGE_EXTENSIONS)
@@ -77,14 +80,62 @@ pub(super) fn wire(ui: &Rc<Ui>, window: &MainWindow) {
         }
     });
     let this = ui.clone();
-    window.on_use_placeholder_icon(move || this.set_dialog_icon(IconRef::Placeholder));
+    form.on_use_placeholder_icon(move || this.set_dialog_icon(IconRef::Placeholder));
     let this = ui.clone();
-    window.on_save_operation(move || this.save_dialog());
+    form.on_save(move || this.save_dialog());
     let this = ui.clone();
-    window.on_cancel_operation(move || this.close_dialog());
+    form.on_cancel(move || this.close_dialog());
 }
 
 impl Ui {
+    /// `act` on the dialog's fields, while the window is there.
+    pub(super) fn with_form(&self, act: impl FnOnce(&OperationForm<'_>)) {
+        self.with_window(|w| act(&w.global::<OperationForm>()));
+    }
+
+    /// `read` of the dialog's fields; `None` once the window has gone.
+    pub(super) fn with_form_value<T>(
+        &self,
+        read: impl FnOnce(&OperationForm<'_>) -> T,
+    ) -> Option<T> {
+        self.with_window_value(|w| read(&w.global::<OperationForm>()))
+    }
+
+    /// The working directory as typed, when it is a full path a picker can start in.
+    pub(super) fn form_folder(&self) -> Option<PathBuf> {
+        self.with_form_value(|f| PathBuf::from(f.get_working_dir().trim()))
+            .filter(|folder| folder.is_absolute())
+    }
+
+    /// Asks where the log goes (LOG-001), starting at the file the field names, else at the
+    /// default file in the working directory (LOG-002).
+    fn pick_log_file(&self) -> Option<PathBuf> {
+        let (typed, name) = self.with_form_value(|f| {
+            (
+                PathBuf::from(f.get_log_file().trim()),
+                f.get_name().to_string(),
+            )
+        })?;
+        let mut picker = rfd::FileDialog::new()
+            .set_title("Log file")
+            .add_filter("Log files", &[LOG_EXTENSION]);
+        let typed_folder = typed.parent().filter(|folder| folder.is_absolute());
+        match (typed_folder, typed.file_name()) {
+            (Some(folder), Some(file)) => {
+                picker = picker
+                    .set_directory(folder)
+                    .set_file_name(file.to_string_lossy());
+            }
+            _ => {
+                if let Some(folder) = self.form_folder() {
+                    picker = picker.set_directory(folder);
+                }
+                picker = picker.set_file_name(default_log_name(&name));
+            }
+        }
+        picker.save_file()
+    }
+
     /// Asks for a build script of any type BuildPilot or the host table runs, starting in
     /// `folder` when given (ADD-001, STEP-008, HOST-003). The types are read before the picker
     /// opens, so no borrow of the app is held while Windows runs the dialog.
@@ -108,7 +159,7 @@ impl Ui {
             (operation.config().to_spec(), app.is_running(&id))
         };
         let note = if running {
-            "This operation is running. Changes to its steps, folder or environment take effect on its next run."
+            "This operation is running. Changes to its steps, folder, environment or log file take effect on its next run."
                 .to_owned()
         } else {
             String::new()
@@ -131,14 +182,21 @@ impl Ui {
             .or_else(|| self.app.borrow().default_installer(&spec.working_dir))
             .map(|installer| installer.display().to_string())
             .unwrap_or_default();
-        self.with_window(|w| {
-            w.set_field_installer(SharedString::from(installer));
-            w.set_operation_heading(SharedString::from(heading));
-            w.set_operation_save_label(SharedString::from(save_label));
-            w.set_field_name(SharedString::from(spec.name.as_str()));
-            w.set_field_working_dir(SharedString::from(spec.working_dir.display().to_string()));
-            w.set_operation_note(SharedString::from(note));
-            w.set_operation_error(SharedString::default());
+        // LOG-002: with none chosen the field stays blank, so the log follows the name.
+        let log_file = spec
+            .log_file
+            .as_ref()
+            .map(|log| log.display().to_string())
+            .unwrap_or_default();
+        self.with_form(|f| {
+            f.set_installer(SharedString::from(installer));
+            f.set_log_file(SharedString::from(log_file));
+            f.set_heading(SharedString::from(heading));
+            f.set_save_label(SharedString::from(save_label));
+            f.set_name(SharedString::from(spec.name.as_str()));
+            f.set_working_dir(SharedString::from(spec.working_dir.display().to_string()));
+            f.set_note(SharedString::from(note));
+            f.set_error(SharedString::default());
         });
         *self.dialog.borrow_mut() = Some(DialogState {
             editing,
@@ -183,17 +241,14 @@ impl Ui {
         if let Some(state) = self.dialog.borrow_mut().as_mut() {
             state.icon = icon;
         }
-        self.with_window(|w| {
-            w.set_field_icon(image);
-            w.set_field_icon_is_placeholder(placeholder);
-            w.set_field_icon_note(SharedString::from(note));
+        self.with_form(|f| {
+            f.set_icon(image);
+            f.set_icon_is_placeholder(placeholder);
+            f.set_icon_note(SharedString::from(note));
         });
     }
 
     fn save_dialog(&self) {
-        let Some(window) = self.window.upgrade() else {
-            return;
-        };
         self.keep_typed_step();
         // The folder may have been typed rather than browsed: the choice must match it now.
         self.refresh_environment();
@@ -206,13 +261,17 @@ impl Ui {
         }) else {
             return;
         };
-        let spec = OperationSpec {
-            name: window.get_field_name().to_string(),
+        let environment = self.chosen_environment();
+        let Some(spec) = self.with_form_value(|f| OperationSpec {
+            name: f.get_name().to_string(),
             steps,
-            working_dir: PathBuf::from(window.get_field_working_dir().trim()),
-            environment: self.chosen_environment(),
+            working_dir: PathBuf::from(f.get_working_dir().trim()),
+            environment,
             icon,
-            installer: Some(PathBuf::from(window.get_field_installer().trim())),
+            installer: Some(PathBuf::from(f.get_installer().trim())),
+            log_file: Some(PathBuf::from(f.get_log_file().trim())),
+        }) else {
+            return;
         };
         let outcome = match &editing {
             None => self.app.borrow_mut().add(spec).map(|_| None),
@@ -231,7 +290,7 @@ impl Ui {
                 }
                 self.refresh();
             }
-            Err(error) => window.set_operation_error(SharedString::from(error.to_string())),
+            Err(error) => self.with_form(|f| f.set_error(SharedString::from(error.to_string()))),
         }
     }
 
@@ -240,7 +299,7 @@ impl Ui {
         self.with_window(|w| w.set_show_operation_dialog(false));
     }
 
-    fn name_of(&self, id: &OperationId) -> String {
+    pub(super) fn name_of(&self, id: &OperationId) -> String {
         self.app
             .borrow()
             .deck()

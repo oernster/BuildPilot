@@ -12,6 +12,7 @@ import { RowData, StatusKind } from "row.slint";
 import { RowsList } from "rows_list.slint";
 import { OutputTray, OutputLineData, LineKind } from "tray.slint";
 import { OperationDialog, ConfirmDialog, SettingsDialog } from "dialogs.slint";
+export { OperationForm } from "dialogs.slint";
 import { HelpMenu, AboutDialog, LicenceDialog, UpdateDialog, CreditData } from "help.slint";
 import { GuideDialog } from "guide.slint";
 import { NoticeStrip } from "notices.slint";
@@ -51,19 +52,8 @@ export component MainWindow inherits Window {
     in property <bool> following: true;
     in property <length> tray-height: 260px;
 
+    // The Add and Edit dialog; its fields and actions are OperationForm's.
     in property <bool> show-operation-dialog;
-    in property <string> operation-heading;
-    in property <string> operation-save-label;
-    in-out property <string> field-name;
-    in-out property <string> field-script;
-    in-out property <string> field-working-dir;
-    in-out property <string> field-arguments;
-    in-out property <string> field-installer;
-    in property <image> field-icon;
-    in property <bool> field-icon-is-placeholder;
-    in property <string> field-icon-note;
-    in property <string> operation-note;
-    in property <string> operation-error;
 
     in property <bool> show-confirm;
     in property <string> confirm-heading;
@@ -119,14 +109,10 @@ export component MainWindow inherits Window {
     callback jump-to-latest();
     callback tray-scrolled(bool);
     callback resize-tray(length);
+    // The selected row's log file (LOG-005): opened, else copied to where the operator chooses.
+    callback open-log();
+    callback export-log();
 
-    callback browse-script();
-    callback browse-folder();
-    callback browse-installer();
-    callback choose-icon();
-    callback use-placeholder-icon();
-    callback save-operation();
-    callback cancel-operation();
     callback confirm();
     callback cancel-confirm();
     callback choose-theme(int);
@@ -295,34 +281,17 @@ export component MainWindow inherits Window {
                 dropped-note: root.dropped-note;
                 expanded: root.tray-expanded;
                 following: root.following;
+                has-log: root.selected-index >= 0;
                 toggle => { root.toggle-tray(); }
                 jump-to-latest => { root.jump-to-latest(); }
                 scrolled(at-end) => { root.tray-scrolled(at-end); }
                 resize-by(delta) => { root.resize-tray(delta); }
+                open-log => { root.open-log(); }
+                export-log => { root.export-log(); }
             }
         }
 
-        if root.show-operation-dialog: OperationDialog {
-            heading: root.operation-heading;
-            save-label: root.operation-save-label;
-            name <=> root.field-name;
-            script <=> root.field-script;
-            working-dir <=> root.field-working-dir;
-            arguments <=> root.field-arguments;
-            installer <=> root.field-installer;
-            icon: root.field-icon;
-            icon-is-placeholder: root.field-icon-is-placeholder;
-            icon-note: root.field-icon-note;
-            note: root.operation-note;
-            error: root.operation-error;
-            browse-script => { root.browse-script(); }
-            browse-folder => { root.browse-folder(); }
-            browse-installer => { root.browse-installer(); }
-            choose-icon => { root.choose-icon(); }
-            use-placeholder-icon => { root.use-placeholder-icon(); }
-            save => { root.save-operation(); }
-            cancel => { root.cancel-operation(); }
-        }
+        if root.show-operation-dialog: OperationDialog { }
         if root.show-confirm: ConfirmDialog {
             heading: root.confirm-heading;
             message: root.confirm-message;

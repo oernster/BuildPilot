@@ -11,6 +11,7 @@
 mod deck_actions;
 mod errors;
 mod installer_actions;
+mod log_actions;
 mod navigation;
 pub mod ports;
 mod run_actions;
@@ -34,7 +35,7 @@ pub use errors::AppError;
 pub use navigation::LocateOutcome;
 pub use ports::{
     Clock, ConfigStore, IconLibrary, IdSource, Launcher, LoadProblem, Log, PathProbe,
-    ProcessHandle, Release, ReleaseAsset, ReleaseSource, RunEvent, RunEventKind, RunKey,
+    ProcessHandle, Release, ReleaseAsset, ReleaseSource, RunEvent, RunEventKind, RunKey, RunLogs,
     RunTimesStore, Shell, StoreError, Variables,
 };
 pub use run_actions::{OverdueStop, STOP_TIMEOUT};
@@ -62,6 +63,8 @@ pub struct Ports {
     pub shell: Box<dyn Shell>,
     /// The log file.
     pub log: Box<dyn Log>,
+    /// Each run's own log file (LOG-003).
+    pub run_logs: Box<dyn RunLogs>,
     /// BuildPilot's own environment variables.
     pub variables: Box<dyn Variables>,
 }
@@ -80,6 +83,15 @@ pub enum Notice {
         /// The operation's name.
         name: String,
         /// Why.
+        message: String,
+    },
+    /// A run's log file could not be written; the output is still in the tray (LOG-004).
+    LogFailed {
+        /// The operation's name.
+        name: String,
+        /// The log file.
+        path: PathBuf,
+        /// The operating system's message.
         message: String,
     },
 }

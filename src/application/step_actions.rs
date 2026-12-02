@@ -115,9 +115,8 @@ impl App {
             };
             notes.push(format!("Environment: {}{interpreter}", folder.display()));
         }
-        let runtime = self.runtimes.entry(key.operation.clone()).or_default();
         for note in &notes {
-            runtime.output.push(Stream::Note, note);
+            self.record_output(key, Stream::Note, note);
         }
         let outcome = self
             .ports

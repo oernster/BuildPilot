@@ -232,6 +232,8 @@ impl Ui {
             while let Ok(event) = self.events.try_recv() {
                 app.handle_event(event);
             }
+            // LOG-003: each batch reaches the log files, so they read whole during a run.
+            app.flush_logs();
         }
         self.refresh();
     }

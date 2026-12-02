@@ -13,6 +13,7 @@ use std::thread;
 
 use crate::application::ports::Log;
 
+use super::run_logs::LINE_END;
 use super::win32::diagnostics::{local_timestamp, redirect_stderr};
 
 /// The log's name in the data folder.
@@ -21,8 +22,6 @@ pub const LOG_FILE_NAME: &str = "buildpilot.log";
 pub const PREVIOUS_LOG_FILE_NAME: &str = "buildpilot.previous.log";
 /// The size at which the log rotates: 1 MB.
 pub const ROTATE_AT_BYTES: u64 = 1024 * 1024;
-/// How each entry ends, so the file reads properly in Notepad.
-const LINE_END: &str = "\r\n";
 
 /// The log, shared by every thread that writes to it.
 #[derive(Clone)]

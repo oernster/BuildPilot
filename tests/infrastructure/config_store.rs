@@ -79,6 +79,8 @@ fn every_field_and_the_order_round_trip() {
     python.environment = Some("venv_smoke".to_owned());
     // PKG-001: a set installer survives too.
     python.installer = Some(PathBuf::from(r"C:\src\py\dist-installer\PySetup.exe"));
+    // LOG-001: so does a chosen log file.
+    python.log_file = Some(PathBuf::from(r"D:\logs\py.log"));
     let operations = vec![
         operation("b", r"C:\src\beta\build.cmd"),
         operation("a", r"C:\src\alpha\build.ps1"),

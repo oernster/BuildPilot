@@ -32,6 +32,8 @@ pub(super) struct OperationRuntime {
     pub config: Option<OperationConfig>,
     /// The environment folder the latest run resolved, for every step (ENV-003).
     pub environment: Option<PathBuf>,
+    /// The log file the latest run writes to; `None` when it could not be started (LOG-003).
+    pub log: Option<PathBuf>,
 }
 
 impl OperationRuntime {
@@ -45,5 +47,6 @@ impl OperationRuntime {
         self.stop_requested_at = None;
         self.config = Some(config);
         self.environment = None;
+        self.log = None;
     }
 }

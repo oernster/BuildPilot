@@ -53,6 +53,20 @@ pub enum AppError {
         /// Why not.
         block: InstallerBlock,
     },
+    /// The operation has no log file yet: it is written when the operation runs (LOG-005).
+    NoLog {
+        /// The operation's name.
+        name: String,
+        /// Where its log will be.
+        path: PathBuf,
+    },
+    /// The log could not be copied (LOG-005).
+    Export {
+        /// Where it was to go.
+        to: PathBuf,
+        /// The operating system's message.
+        message: String,
+    },
 }
 
 impl fmt::Display for AppError {
@@ -90,6 +104,14 @@ impl fmt::Display for AppError {
             Self::Installer { name, block } => {
                 write!(f, "The installer of {name} was not launched: {block}.")
             }
+            Self::NoLog { name, path } => write!(
+                f,
+                "{name} has no log yet. Run it and its output is written to {}.",
+                path.display()
+            ),
+            Self::Export { to, message } => {
+                write!(f, "Could not export the log to {}: {message}", to.display())
+            }
         }
     }
 }
@@ -124,6 +146,16 @@ impl fmt::Display for Notice {
             ),
             Self::SaveFailed(error) => error.fmt(f),
             Self::StopFailed { name, message } => write!(f, "Could not stop {name}: {message}"),
+            Self::LogFailed {
+                name,
+                path,
+                message,
+            } => write!(
+                f,
+                "Could not write the log of {name} to {} ({message}). The output is still in \
+                 the tray; choose another log file in Edit.",
+                path.display()
+            ),
         }
     }
 }

@@ -17,6 +17,8 @@ use buildpilot::domain::operation::{Operation, OperationId};
 use buildpilot::domain::preferences::Preferences;
 use buildpilot::domain::run_times::RunTimes;
 
+use super::fake_run_logs::{FakeRunLogs, RunLogsState};
+
 /// Everything the fakes record and everything a test can arrange.
 #[derive(Default)]
 pub struct WorldState {
@@ -50,6 +52,8 @@ pub struct WorldState {
 pub struct World {
     pub state: Rc<RefCell<WorldState>>,
     pub now: Rc<Cell<Instant>>,
+    /// The run log files (LOG-003).
+    pub logs: Rc<RefCell<RunLogsState>>,
 }
 
 pub const DATA_FOLDER: &str = r"C:\Users\op\AppData\Roaming\BuildPilot";
@@ -60,6 +64,7 @@ impl World {
         Self {
             state: Rc::new(RefCell::new(WorldState::default())),
             now: Rc::new(Cell::new(Instant::now())),
+            logs: Rc::default(),
         }
     }
 
@@ -111,6 +116,10 @@ impl World {
             launcher: Box::new(FakeLauncher(self.state.clone())),
             shell: Box::new(FakeShell(self.state.clone())),
             log: Box::new(FakeLog(self.state.clone())),
+            run_logs: Box::new(FakeRunLogs {
+                logs: self.logs.clone(),
+                world: self.state.clone(),
+            }),
             variables: Box::new(FakeVariables(self.state.clone())),
         };
         App::start(ports, PowerShellHost::Pwsh)

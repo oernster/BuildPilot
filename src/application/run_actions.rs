@@ -7,6 +7,7 @@ use crate::domain::lifecycle::{Failure, RunState, TransitionError};
 use crate::domain::operation::{OperationConfig, OperationId};
 use crate::domain::output::OutputBuffer;
 
+use super::log_actions::{exit_line, not_started_line};
 use super::ports::{RunEvent, RunEventKind, RunKey};
 use super::{App, AppError, Notice};
 
@@ -58,6 +59,7 @@ impl App {
             .entry(id.clone())
             .or_default()
             .begin_attempt(run, config.clone());
+        self.begin_log(&key, &config);
         let outcome = match self.prepare(&config) {
             Ok(environment) => {
                 let started = self.start_step(&key, &config, 0, environment.as_deref());
@@ -75,14 +77,18 @@ impl App {
 
         let now = self.ports.clock.now();
         let runtime = self.runtimes.entry(id.clone()).or_default();
-        runtime.state = match outcome {
+        match outcome {
             Ok(process) => {
                 runtime.process = Some(process);
                 runtime.started_at = Some(now);
-                started
+                runtime.state = started;
             }
-            Err(error) => RunState::Failed(Failure::FailedToStart(error)),
-        };
+            Err(error) => {
+                let last = not_started_line(&error);
+                runtime.state = RunState::Failed(Failure::FailedToStart(error));
+                self.end_log(&key, &last);
+            }
+        }
         Ok(())
     }
 
@@ -143,7 +149,7 @@ impl App {
         }
         let code = match event.kind {
             RunEventKind::Line { stream, text } => {
-                runtime.output.push(stream, &text);
+                self.record_output(&event.key, stream, &text);
                 return;
             }
             RunEventKind::Exited { code } => code,
@@ -162,22 +168,27 @@ impl App {
                 .expect("a run in progress holds the configuration it started with");
             let environment = runtime.environment.clone();
             let started = self.start_step(&event.key, &config, index, environment.as_deref());
-            let runtime = self.runtimes.entry(event.key.operation).or_default();
+            let runtime = self
+                .runtimes
+                .entry(event.key.operation.clone())
+                .or_default();
             match started {
                 Ok(process) => runtime.process = Some(process),
                 Err(error) => {
+                    let last = not_started_line(&error);
                     runtime.state = RunState::Failed(Failure::FailedToStart(error));
                     runtime.finished_at = Some(now);
+                    self.end_log(&event.key, &last);
                 }
             }
             return;
         }
         let stopped = next == RunState::Stopped;
-        // LIFE-008: only a success says how long the build takes.
-        let succeeded_in = (next == RunState::Succeeded)
-            .then_some(runtime.started_at)
-            .flatten()
+        let took = runtime
+            .started_at
             .map(|started| now.saturating_duration_since(started));
+        // LIFE-008: only a success says how long the build takes.
+        let succeeded_in = (next == RunState::Succeeded).then_some(took).flatten();
         runtime.state = next;
         runtime.finished_at = Some(now);
         if let Some(took) = succeeded_in {
@@ -193,6 +204,11 @@ impl App {
             format!("{name} exited with code {code}")
         };
         self.ports.log.record(&line);
+        // A process that exits was started, so its run has a start time.
+        self.end_log(
+            &event.key,
+            &exit_line(stopped, code, took.unwrap_or_default()),
+        );
     }
 
     /// Operation `id`'s run state; Idle when it has not run (LIFE-001).

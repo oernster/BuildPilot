@@ -74,6 +74,9 @@ fn the_selected_rows_controls_follow_the_list() {
                 "Show script in Explorer",
                 "Remove Alpha from BuildPilot",
                 SHOW_OUTPUT,
+                // LOG-005: a row is selected, so its log can be opened or exported.
+                "Open the log file of the selected row",
+                "Save a copy of the log file of the selected row",
                 TOOLBAR[0],
             ]
             .map(str::to_owned),

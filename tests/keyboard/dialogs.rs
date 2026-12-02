@@ -3,7 +3,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use buildpilot::ui::{ScanList, ScannedRow, StepEditor};
+use buildpilot::ui::{OperationForm, ScanList, ScannedRow, StepEditor};
 use slint::platform::Key;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
@@ -51,7 +51,9 @@ fn a_dialog_owns_the_ring_while_open() {
 #[test]
 fn the_operation_dialog_walks_fields_and_buttons() {
     let window = window();
-    window.set_operation_save_label("Add".into());
+    window
+        .global::<OperationForm>()
+        .set_save_label("Add".into());
     // STEP-008: two steps, the first selected, so Up is disabled and left off the ring.
     let labels: Vec<SharedString> = vec!["1. buildexe.py".into(), "2. buildinstaller.py".into()];
     window
@@ -79,6 +81,9 @@ fn the_operation_dialog_walks_fields_and_buttons() {
         // PKG-001: the installer sits between the arguments and the icon.
         "Installer",
         "Browse for the installer",
+        // LOG-001: the log file follows the installer.
+        "Log file",
+        "Browse for the log file",
         "Choose image",
         "Use placeholder",
         "Cancel",
@@ -189,7 +194,8 @@ fn dialogs_open_on_their_first_control() {
     window.set_confirm_label("Remove".into());
     let opener = window.as_weak();
     window.on_remove(move |_| opener.upgrade().unwrap().set_show_confirm(true));
-    walk(&window, Key::Backtab, 2);
+    // Back past the tray's Export log, Open log and Show output.
+    walk(&window, Key::Backtab, 4);
     assert_eq!(focused(&window), "Remove Alpha from BuildPilot");
     press(&window, " ");
     assert_eq!(focused(&window), "Cancel");

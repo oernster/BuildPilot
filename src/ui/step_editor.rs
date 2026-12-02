@@ -11,7 +11,7 @@ use crate::domain::environment::Offer;
 use crate::domain::operation::{format_argument_lines, parse_argument_lines};
 use crate::domain::step::StepSpec;
 
-use super::{MainWindow, StepEditor, Ui};
+use super::{MainWindow, OperationForm, StepEditor, Ui};
 
 pub(super) fn wire(ui: &Rc<Ui>, window: &MainWindow) {
     let editor = window.global::<StepEditor>();
@@ -21,7 +21,7 @@ pub(super) fn wire(ui: &Rc<Ui>, window: &MainWindow) {
     });
     let this = ui.clone();
     editor.on_add(move || {
-        let folder = this.with_window_value(|w| PathBuf::from(w.get_field_working_dir().trim()));
+        let folder = this.with_form_value(|f| PathBuf::from(f.get_working_dir().trim()));
         if let Some(script) = this.pick_script(folder.as_deref()) {
             this.change_steps(|steps| {
                 steps.add(StepSpec::for_script(&script));
@@ -55,9 +55,9 @@ impl Ui {
 
     /// Stores the Script and Arguments fields into the selected step.
     pub(super) fn keep_typed_step(&self) {
-        let Some(typed) = self.with_window_value(|w| StepSpec {
-            script_path: PathBuf::from(w.get_field_script().trim()),
-            arguments: parse_argument_lines(&w.get_field_arguments()),
+        let Some(typed) = self.with_form_value(|f| StepSpec {
+            script_path: PathBuf::from(f.get_script().trim()),
+            arguments: parse_argument_lines(&f.get_arguments()),
         }) else {
             return;
         };
@@ -82,10 +82,11 @@ impl Ui {
             let labels: Vec<SharedString> = labels.into_iter().map(SharedString::from).collect();
             editor.set_labels(ModelRc::new(VecModel::from(labels)));
             editor.set_selected(i32::try_from(selected).unwrap_or(i32::MAX));
-            w.set_field_script(SharedString::from(
+            let form = w.global::<OperationForm>();
+            form.set_script(SharedString::from(
                 current.script_path.display().to_string(),
             ));
-            w.set_field_arguments(SharedString::from(format_argument_lines(
+            form.set_arguments(SharedString::from(format_argument_lines(
                 &current.arguments,
             )));
         });
@@ -102,8 +103,7 @@ impl Ui {
         else {
             return;
         };
-        let Some(folder) =
-            self.with_window_value(|w| PathBuf::from(w.get_field_working_dir().trim()))
+        let Some(folder) = self.with_form_value(|f| PathBuf::from(f.get_working_dir().trim()))
         else {
             return;
         };

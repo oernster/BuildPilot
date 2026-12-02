@@ -54,35 +54,43 @@ export component Modal inherits Rectangle {
     }
 }
 
-// Add and Edit (SRS 3.2, 3.4).
-export component OperationDialog inherits Modal {
+// The Add and Edit dialog's fields and actions, filled and answered from Rust.
+export global OperationForm {
+    in property <string> heading;
+    in property <string> save-label: "Save";
     in-out property <string> name;
     in-out property <string> script;
     in-out property <string> working-dir;
     in-out property <string> arguments;
     in-out property <string> installer;
+    in-out property <string> log-file;
     in property <image> icon;
     in property <bool> icon-is-placeholder;
     in property <string> icon-note;
     in property <string> note;
     in property <string> error;
-    in property <string> save-label: "Save";
     callback browse-script();
     callback browse-folder();
     callback browse-installer();
+    callback browse-log-file();
     callback choose-icon();
     callback use-placeholder-icon();
     callback save();
     callback cancel();
+}
 
-    dismissed => { root.cancel(); }
+// Add and Edit (SRS 3.2, 3.4).
+export component OperationDialog inherits Modal {
+    heading: OperationForm.heading;
+
+    dismissed => { OperationForm.cancel(); }
     init => { name-edit.focus(); }
 
     FieldLabel { text: name-field.label; }
     name-field := Field {
         focused: name-edit.has-focus;
         label: "Name";
-        name-edit := LineEdit { text <=> root.name; accessible-label: name-field.label; }
+        name-edit := LineEdit { text <=> OperationForm.name; accessible-label: name-field.label; }
     }
     FieldLabel { text: "Steps, run in order"; }
     if StepEditor.warning != "": StepWarning { }
@@ -93,13 +101,13 @@ export component OperationDialog inherits Modal {
         script-field := Field {
             focused: script-edit.has-focus;
             label: "Script of step " + (StepEditor.selected + 1);
-            script-edit := LineEdit { text <=> root.script; accessible-label: script-field.label; }
+            script-edit := LineEdit { text <=> OperationForm.script; accessible-label: script-field.label; }
         }
         TextButton {
             text: "Browse";
             label: "Browse for the script";
             in-dialog: true;
-            clicked => { root.browse-script(); }
+            clicked => { OperationForm.browse-script(); }
         }
     }
     FieldLabel { text: folder-field.label; }
@@ -109,7 +117,7 @@ export component OperationDialog inherits Modal {
             focused: folder-edit.has-focus;
             label: "Working directory";
             folder-edit := LineEdit {
-                text <=> root.working-dir;
+                text <=> OperationForm.working-dir;
                 accessible-label: folder-field.label;
             }
         }
@@ -117,7 +125,7 @@ export component OperationDialog inherits Modal {
             text: "Browse";
             label: "Browse for the working directory";
             in-dialog: true;
-            clicked => { root.browse-folder(); }
+            clicked => { OperationForm.browse-folder(); }
         }
     }
     if StepEditor.choose-environment: FieldLabel { text: "Environment"; }
@@ -127,7 +135,7 @@ export component OperationDialog inherits Modal {
         focused: arguments-edit.has-focus;
         label: "Arguments of step " + (StepEditor.selected + 1) + ", one per line";
         arguments-edit := TextEdit {
-            text <=> root.arguments;
+            text <=> OperationForm.arguments;
             height: 76px;
             accessible-label: arguments-field.label;
         }
@@ -140,7 +148,7 @@ export component OperationDialog inherits Modal {
             focused: installer-edit.has-focus;
             label: "Installer";
             installer-edit := LineEdit {
-                text <=> root.installer;
+                text <=> OperationForm.installer;
                 placeholder-text: "None found in dist-installer or dist; browse for it";
                 accessible-label: installer-field.label;
             }
@@ -149,16 +157,36 @@ export component OperationDialog inherits Modal {
             text: "Browse";
             label: "Browse for the installer";
             in-dialog: true;
-            clicked => { root.browse-installer(); }
+            clicked => { OperationForm.browse-installer(); }
+        }
+    }
+    // LOG-001, LOG-002: where each run's output is written; beside the steps when blank.
+    FieldLabel { text: log-field.label; }
+    HorizontalLayout {
+        spacing: Theme.gap;
+        log-field := Field {
+            focused: log-edit.has-focus;
+            label: "Log file";
+            log-edit := LineEdit {
+                text <=> OperationForm.log-file;
+                placeholder-text: "Blank: the operation's name, .log, in the working directory";
+                accessible-label: log-field.label;
+            }
+        }
+        TextButton {
+            text: "Browse";
+            label: "Browse for the log file";
+            in-dialog: true;
+            clicked => { OperationForm.browse-log-file(); }
         }
     }
     FieldLabel { text: "Icon"; }
     HorizontalLayout {
         spacing: Theme.gap;
         Image {
-            source: root.icon-is-placeholder
-                ? @image-url("../assets/ui/application-icon.png") : root.icon;
-            opacity: root.icon-is-placeholder ? Theme.dimmed : 1;
+            source: OperationForm.icon-is-placeholder
+                ? @image-url("../assets/ui/application-icon.png") : OperationForm.icon;
+            opacity: OperationForm.icon-is-placeholder ? Theme.dimmed : 1;
             width: 40px;
             height: 40px;
             image-fit: contain;
@@ -167,32 +195,32 @@ export component OperationDialog inherits Modal {
             text: "Choose image";
             icon: @image-url("../assets/ui/choose-change-application-icon.png");
             in-dialog: true;
-            clicked => { root.choose-icon(); }
+            clicked => { OperationForm.choose-icon(); }
         }
         TextButton {
             text: "Use placeholder";
             in-dialog: true;
-            clicked => { root.use-placeholder-icon(); }
+            clicked => { OperationForm.use-placeholder-icon(); }
         }
         Text {
-            text: root.icon-note;
+            text: OperationForm.icon-note;
             color: Theme.text-muted;
             vertical-alignment: center;
             wrap: word-wrap;
             horizontal-stretch: 1;
         }
     }
-    if root.note != "": Text { text: root.note; color: Theme.caution; wrap: word-wrap; }
-    if root.error != "": Text { text: root.error; color: Theme.failure; wrap: word-wrap; }
+    if OperationForm.note != "": Text { text: OperationForm.note; color: Theme.caution; wrap: word-wrap; }
+    if OperationForm.error != "": Text { text: OperationForm.error; color: Theme.failure; wrap: word-wrap; }
     HorizontalLayout {
         alignment: end;
         spacing: Theme.gap;
-        TextButton { text: "Cancel"; in-dialog: true; clicked => { root.cancel(); } }
+        TextButton { text: "Cancel"; in-dialog: true; clicked => { OperationForm.cancel(); } }
         TextButton {
-            text: root.save-label;
+            text: OperationForm.save-label;
             primary: true;
             in-dialog: true;
-            clicked => { root.save(); }
+            clicked => { OperationForm.save(); }
         }
     }
 }

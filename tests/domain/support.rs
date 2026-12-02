@@ -21,6 +21,7 @@ pub fn spec(script: &str) -> OperationSpec {
         environment: None,
         icon: IconRef::Placeholder,
         installer: None,
+        log_file: None,
     }
 }
 

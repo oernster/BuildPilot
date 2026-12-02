@@ -92,6 +92,8 @@ impl App {
                 .map_or(IconRef::Placeholder, IconRef::Discovered),
             // Left unset: the installer is found where PKG-002 looks each time it is wanted.
             installer: None,
+            // Left unset: the log goes to its default place (LOG-002).
+            log_file: None,
         };
         let already_added = self.already_added(&spec);
         let unticked_because = if already_added {

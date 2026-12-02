@@ -20,7 +20,11 @@ export component OutputTray inherits Rectangle {
     in property <string> dropped-note;
     in property <bool> expanded;
     in property <bool> following: true;
+    // A row is selected, so there is a log to open or export (LOG-005).
+    in property <bool> has-log;
     callback toggle();
+    callback open-log();
+    callback export-log();
     callback jump-to-latest();
     // The operator scrolled; the argument is true when the view reached the last line.
     callback scrolled(bool);
@@ -87,6 +91,16 @@ export component OutputTray inherits Rectangle {
             if root.expanded && !root.following: TextButton {
                 text: "Jump to latest";
                 clicked => { root.jump-to-latest(); }
+            }
+            if root.has-log: TextButton {
+                text: "Open log";
+                label: "Open the log file of the selected row";
+                clicked => { root.open-log(); }
+            }
+            if root.has-log: TextButton {
+                text: "Export log";
+                label: "Save a copy of the log file of the selected row";
+                clicked => { root.export-log(); }
             }
         }
         Rectangle {

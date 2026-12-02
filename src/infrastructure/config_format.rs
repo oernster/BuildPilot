@@ -111,6 +111,9 @@ struct OperationDto {
     // BuildPilot reads the entry and ignores the field.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     installer: Option<PathBuf>,
+    // Written only once a log file is chosen (LOG-001), for the same reason.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    log_file: Option<PathBuf>,
 }
 
 /// A config file as read.
@@ -205,6 +208,7 @@ fn operation_from_value(entry: &Value) -> Option<Operation> {
             IconDto::Chosen { path } => IconRef::Chosen(path),
         },
         installer: dto.installer,
+        log_file: dto.log_file,
     })
     .ok()?;
     Some(Operation::new(id, config))
@@ -233,6 +237,7 @@ fn operation_to_dto(operation: &Operation) -> OperationDto {
             IconRef::Chosen(path) => IconDto::Chosen { path: path.clone() },
         },
         installer: config.installer().map(Path::to_path_buf),
+        log_file: config.chosen_log_file().map(Path::to_path_buf),
     }
 }
 

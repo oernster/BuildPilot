@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 use super::environment::Need;
 use super::host::HostTable;
 use super::launch_plan::need_of;
+use super::run_log::log_path;
 use super::step::{Step, StepSpec};
 
 /// Stable identity of an operation (CFG-003). Assigned once by infrastructure, never reused.
@@ -66,6 +67,9 @@ pub struct OperationSpec {
     /// The installer Launch installer starts, where the operator set one (PKG-001). A relative
     /// path is taken as inside the working directory.
     pub installer: Option<PathBuf>,
+    /// The file each run's output is written to, where the operator chose one (LOG-001). A
+    /// relative path is taken as inside the working directory.
+    pub log_file: Option<PathBuf>,
 }
 
 /// An operation's fields after validation. Construct with `OperationConfig::try_from`.
@@ -77,6 +81,7 @@ pub struct OperationConfig {
     environment: Option<String>,
     icon: IconRef,
     installer: Option<PathBuf>,
+    log_file: Option<PathBuf>,
 }
 
 impl OperationConfig {
@@ -107,6 +112,14 @@ impl OperationConfig {
     /// The installer the operator set, as a full path (PKG-001); `None` when none was set.
     pub fn installer(&self) -> Option<&Path> {
         self.installer.as_deref()
+    }
+    /// The log file the operator chose, as a full path (LOG-001); `None` when none was chosen.
+    pub fn chosen_log_file(&self) -> Option<&Path> {
+        self.log_file.as_deref()
+    }
+    /// Where each run's output is written: the chosen file, else the default (LOG-002).
+    pub fn log_file(&self) -> PathBuf {
+        log_path(&self.working_dir, &self.name, self.chosen_log_file())
     }
     /// How much the steps depend on an environment, run by `hosts`: the most any one step
     /// needs. A step nothing runs needs nothing; Run refuses it on its own account.
@@ -140,6 +153,7 @@ impl OperationConfig {
             environment: self.environment.clone(),
             icon: self.icon.clone(),
             installer: self.installer.clone(),
+            log_file: self.log_file.clone(),
         }
     }
     /// True when `other` runs in the same working directory, compared as Windows does: without
@@ -147,11 +161,14 @@ impl OperationConfig {
     pub fn shares_folder_with(&self, other: &Self) -> bool {
         folder_key(&self.working_dir) == folder_key(&other.working_dir)
     }
-    /// True when running with `other` would launch something different (EDIT-002).
+    /// True when running with `other` would launch something different or write its output to
+    /// another chosen file (EDIT-002, LOG-001). A rename alone moves only the default log, which
+    /// the operator did not choose, so it does not count.
     pub fn differs_in_execution(&self, other: &Self) -> bool {
         self.steps != other.steps
             || self.working_dir != other.working_dir
             || self.environment != other.environment
+            || self.log_file != other.log_file
     }
 }
 
@@ -178,12 +195,14 @@ impl TryFrom<OperationSpec> for OperationConfig {
         if !spec.working_dir.is_absolute() {
             return Err(OperationError::WorkingDirNotAbsolute(spec.working_dir));
         }
-        // PKG-001: a blank installer is none; a relative one sits inside the working directory,
-        // with any `.` parts dropped.
-        let installer = spec
-            .installer
-            .filter(|installer| !installer.as_os_str().is_empty())
-            .map(|installer| spec.working_dir.join(installer).components().collect());
+        // PKG-001, LOG-001: a blank path is none; a relative one sits inside the working
+        // directory, with any `.` parts dropped.
+        let inside = |path: Option<PathBuf>| {
+            path.filter(|path| !path.as_os_str().is_empty())
+                .map(|path| spec.working_dir.join(path).components().collect())
+        };
+        let installer = inside(spec.installer);
+        let log_file = inside(spec.log_file);
         Ok(Self {
             name,
             steps,
@@ -193,6 +212,7 @@ impl TryFrom<OperationSpec> for OperationConfig {
                 .filter(|environment| !environment.trim().is_empty()),
             icon: spec.icon,
             installer,
+            log_file,
         })
     }
 }
@@ -238,6 +258,7 @@ pub fn draft_for_script(script: &Path, hosts: &HostTable) -> Result<OperationSpe
         environment: None,
         icon: IconRef::Placeholder,
         installer: None,
+        log_file: None,
     })
 }
 

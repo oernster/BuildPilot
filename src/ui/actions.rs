@@ -10,6 +10,7 @@ use crate::application::LocateOutcome;
 use crate::domain::follow::Follow;
 use crate::domain::operation::OperationId;
 use crate::domain::preferences::Theme;
+use crate::domain::run_log::LOG_EXTENSION;
 
 use super::layout::theme_from_index;
 use super::{MainWindow, Pending, Ui};
@@ -202,6 +203,41 @@ fn wire_tray(ui: &Rc<Ui>, window: &MainWindow) {
     });
     let this = ui.clone();
     window.on_jump_to_latest(move || this.jump_to_latest());
+    let this = ui.clone();
+    window.on_open_log(move || {
+        let Some(id) = this.selected() else { return };
+        let opened = this.app.borrow_mut().open_log(&id);
+        this.report(opened);
+    });
+    let this = ui.clone();
+    window.on_export_log(move || this.export_log());
+}
+
+impl Ui {
+    fn selected(&self) -> Option<OperationId> {
+        self.app.borrow().selection().selected().cloned()
+    }
+
+    /// LOG-005: asks where a copy of the selected row's log goes, then copies it there. The
+    /// log's place is read before the picker opens, so no borrow of the app is held while
+    /// Windows runs the dialog.
+    fn export_log(&self) {
+        let Some(id) = self.selected() else { return };
+        let log = self.app.borrow().log_file(&id);
+        let Some(log) = self.report(log) else { return };
+        let mut picker = rfd::FileDialog::new()
+            .set_title("Export the log")
+            .add_filter("Log files", &[LOG_EXTENSION]);
+        if let Some(file) = log.file_name() {
+            picker = picker.set_file_name(file.to_string_lossy());
+        }
+        let Some(to) = picker.save_file() else { return };
+        let exported = self.app.borrow_mut().export_log(&id, &to);
+        if self.report(exported).is_some() {
+            let name = self.name_of(&id);
+            self.notify(format!("Exported the log of {name} to {}.", to.display()));
+        }
+    }
 }
 
 fn wire_confirm(ui: &Rc<Ui>, window: &MainWindow) {

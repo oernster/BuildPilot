@@ -87,7 +87,7 @@ export component GuideDialog inherits Modal {
         { icon: @image-url("../assets/ui/launch-installer.png"), name: "Launch installer",
           text: "starts the project's setup program, as Explorer would. It is the one set in Edit; with none set, the folder's name plus Setup.exe in dist-installer, then in dist. Greyed out when there is none, while the row runs and after a run that was stopped or failed, until a run succeeds." },
         { icon: @image-url("../assets/ui/edit-script.png"), name: "Edit",
-          text: "change the name, the steps (add, remove or reorder them, each with its arguments), the working directory, the environment, the installer or the icon. BuildPilot never changes a script itself." },
+          text: "change the name, the steps (add, remove or reorder them, each with its arguments), the working directory, the environment, the installer, the log file or the icon. BuildPilot never changes a script itself." },
         { icon: @image-url("../assets/ui/open-script.png"), name: "Open script",
           text: "opens the first step's script in whatever Windows opens that type of file with." },
         { icon: @image-url("../assets/ui/browse-locate-script.png"), name: "Show script in Explorer",
@@ -98,6 +98,8 @@ export component GuideDialog inherits Modal {
     property <[GuideRule]> rules: [
         { title: "Output belongs to its row.",
           text: "The output tray at the foot shows the selected row's latest run, live while it runs and kept until it runs again or BuildPilot closes. It follows the newest line until you scroll up; Jump to latest takes you back. Beyond 100,000 lines the oldest go; the tray says so." },
+        { title: "Every run is kept in a log file.",
+          text: "Each run's whole output, with how it ended, is written to the row's log file, replaced at the start of the next run: the one chosen in Edit, else the row's name plus .log in its working directory. Open log and Export log in the tray open it or save a copy." },
         { title: "A run ends in its outcome.",
           text: "Output lines are plain whichever stream they came on, since many build tools report progress on stderr. When the run ends, one closing line gives the result: green for success, red for failure, grey when stopped. The exit code decides it." },
         { title: "Steps run in order.",
