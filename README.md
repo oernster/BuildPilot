@@ -9,8 +9,9 @@ Every script stays runnable without it.
 
 > **Commercial licences available.** BuildPilot is free and open source under the GNU General
 > Public License v3.0. If those terms do not suit what you are building, such as a closed-source
-> product, a commercial licence can be bought from me separately. It covers my own code; Slint
-> and the other crates keep their own licences. See
+> product, a commercial licence can be bought from me separately. It covers my own code only.
+> BuildPilot uses Slint under the GPLv3, so a closed-source product would also need one of the
+> other licences Slint's makers offer. The other crates keep their own licences. See
 > [commercial licensing](https://ernster.dev/commercial-licensing.html).
 
 ## Who it is for

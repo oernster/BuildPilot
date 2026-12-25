@@ -644,7 +644,7 @@ licence for BuildPilot's own code is offered separately.
 - **Gains:** the source is open on the same terms Slint is used under;
   closed-source users still have a route.
 - **Costs:** anyone building closed software on it needs that separate
-  licence.
+  licence, as well as one of Slint's other licences.
 
 ## Engineering
 
